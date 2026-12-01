@@ -38,6 +38,10 @@ android {
     }
 }
 
+dependencies {
+    implementation("org.tensorflow:tensorflow-lite-gpu-api:2.11.0")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
