@@ -37,8 +37,8 @@ class FaceDetectorService {
       options: FaceDetectorOptions(
         enableLandmarks: true,
         enableClassification: true,
-        performanceMode: FaceDetectorMode.fast, // Critical for low-end 1.5GB RAM tablets
-        minFaceSize: 0.15,
+        performanceMode: FaceDetectorMode.accurate,
+        minFaceSize: 0.1,
       ),
     );
   }

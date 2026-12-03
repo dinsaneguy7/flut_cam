@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
 
 import 'core/image_processing/face_aligner.dart';
@@ -141,8 +143,25 @@ class _FacePassHomeScreenState extends State<FacePassHomeScreen> {
 
     try {
       final xFile = await _cameraController!.takePicture();
-      final bytes = await xFile.readAsBytes();
-      final inputImage = InputImage.fromFilePath(xFile.path);
+      final rawBytes = await xFile.readAsBytes();
+
+      // Bake EXIF orientation so ML Kit always sees an upright face
+      final decoded = img.decodeImage(rawBytes);
+      Uint8List bytes = rawBytes;
+      String detectPath = xFile.path;
+      int imgW = 480;
+      int imgH = 640;
+      if (decoded != null) {
+        final upright = img.bakeOrientation(decoded);
+        imgW = upright.width;
+        imgH = upright.height;
+        bytes = Uint8List.fromList(img.encodeJpg(upright, quality: 90));
+        final bakedFile = File('${xFile.path}_upright.jpg');
+        await bakedFile.writeAsBytes(bytes);
+        detectPath = bakedFile.path;
+      }
+
+      final inputImage = InputImage.fromFilePath(detectPath);
       final faces = await _detector.processImage(inputImage);
 
       if (faces.isEmpty) {
@@ -153,12 +172,11 @@ class _FacePassHomeScreenState extends State<FacePassHomeScreen> {
       }
 
       final face = faces.first;
-      final previewSize = _cameraController!.value.previewSize;
 
       final cropReq = FaceCropRequest(
         imageBytes: bytes,
-        width: previewSize?.width.toInt() ?? 480,
-        height: previewSize?.height.toInt() ?? 640,
+        width: imgW,
+        height: imgH,
         faceX: face.boundingBox.left,
         faceY: face.boundingBox.top,
         faceW: face.boundingBox.width,
